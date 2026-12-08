@@ -914,8 +914,8 @@ let diffCountMult = 1.0;
     const ZAKO_ATTACK_COOLDOWN = 90; // 約1.5秒。リードバーだけは例外。
     if (enemy.role === 'zako' && !isLeaderBar && enemy.attackCooldown > 0) return;
 
-    if (enemy.role === 'midboss') profile.speed *= 1.35 * (enemy.midbossStage === 3 ? 1.05 : (enemy.midbossStage === 2 ? 1.02 : 1.0)) * ((enemy.midbossStage === 2 || enemy.midbossStage === 3) ? 1.2 : 1.0) * 1.25;
-    if (enemy.role === 'boss') profile.speed *= 1.55 * (enemy.bossStage === 3 ? 1.16 : (enemy.bossStage === 2 ? 1.08 : 1.0)) * ((enemy.bossStage === 2 || enemy.bossStage === 3) ? 1.2 : 1.0) * 1.30;
+    if (enemy.role === 'midboss') profile.speed *= 1.35 * (enemy.midbossStage === 3 ? 1.28 : (enemy.midbossStage === 2 ? 1.02 : 1.0)) * ((enemy.midbossStage === 2 || enemy.midbossStage === 3) ? 1.2 : 1.0) * 1.25;
+    if (enemy.role === 'boss') profile.speed *= 1.55 * (enemy.bossStage === 3 ? 1.35 : (enemy.bossStage === 2 ? 1.08 : 1.0)) * ((enemy.bossStage === 2 || enemy.bossStage === 3) ? 1.2 : 1.0) * 1.30;
     const stg = stage;
     const ex = enemy.x + enemy.w / 2;
     const ey = enemy.y + enemy.h / 2;
@@ -1421,98 +1421,103 @@ let diffCountMult = 1.0;
 
         // --- ステージ3 中ボス専用弾幕（超密度・変則・高速：通常10種＋発狂3種＝13種） ---
         const phaseCount = isEnraged ? 13 : 10;
-        const phaseInterval = isEnraged ? 9 : 12;
+        const phaseInterval = isEnraged ? 24 : 32;
         const phase = Math.floor(frameCount / phaseInterval) % phaseCount;
+        const leadAngle = targetAngle + Math.atan2(player.vy * 14, Math.max(120, Math.hypot(px - ex, py - ey)));
 
         if (phase === 0) {
-            // 1. 高速5WAY×2段スナイプ＋背面リング
-            for (let k = 0; k < 2; k++) {
-                for (let i = -2; i <= 2; i++) addBullet(targetAngle + i * 0.09, 3.9 + k * 0.65, fTarget);
+            // 1. 高速7WAY×3段スナイプ＋背面20発リング
+            for (let k = 0; k < 3; k++) {
+                for (let i = -3; i <= 3; i++) addBullet(targetAngle + i * 0.085, 4.3 + k * 0.65, fTarget);
             }
-            for (let i = 0; i < 12; i++) addBullet((Math.PI * 2 / 12) * i + frameCount * 0.05, 2.8, fRing);
+            for (let i = 0; i < 20; i++) addBullet((Math.PI * 2 / 20) * i + frameCount * 0.05, 3.3, fRing);
         } else if (phase === 1) {
-            // 2. 4重交差スパイラル（クアッド・ヴォルテックス）
-            for (let arm = 0; arm < 4; arm++) {
-                const a = frameCount * 0.21 + (Math.PI / 2) * arm;
-                addBullet(a, 3.4, fParticle);
-                addBullet(-a + 0.2, 2.9, fRing);
+            // 2. 6重交差スパイラル＋偏差3WAY狙撃
+            for (let arm = 0; arm < 6; arm++) {
+                const a = frameCount * 0.22 + (Math.PI / 3) * arm;
+                addBullet(a, 4.1, fParticle);
+                addBullet(-a + 0.18, 3.5, fRing);
             }
-            for (let i = -1; i <= 1; i++) addBullet(targetAngle + i * 0.14, 4.3, fTarget);
+            for (let i = -1; i <= 1; i++) addBullet(leadAngle + i * 0.11, 5.0, fTarget);
         } else if (phase === 2) {
-            // 3. 10方向星型バースト（大小速度差リング）
-            for (let i = 0; i < 20; i++) {
-                const spd = (i % 2 === 0) ? 3.8 : 2.6;
-                addBullet((Math.PI * 2 / 20) * i + frameCount * 0.03, spd, i % 2 === 0 ? fLine : fParticle);
+            // 3. 28発二重速度星型バースト＋中央レーザー
+            for (let i = 0; i < 28; i++) {
+                const spd = (i % 2 === 0) ? 4.5 : 3.2;
+                addBullet((Math.PI * 2 / 28) * i + frameCount * 0.04, spd, i % 2 === 0 ? fLine : fParticle);
             }
+            for (let k = 0; k < 4; k++) addBullet(targetAngle, 4.2 + k * 0.45, fTarget);
         } else if (phase === 3) {
-            // 4. 連続スウィープレーザー（高速振り子掃射）
-            const sweep = Math.sin(frameCount * 0.12) * 0.7;
-            for (let i = -5; i <= 5; i++) {
-                addBullet(targetAngle + sweep + i * 0.08, 3.8, fLine);
+            // 4. 交差ダブルスウィープレーザー（左右から挟む高速振り子）
+            const sweep = Math.sin(frameCount * 0.13) * 0.72;
+            for (let i = -6; i <= 6; i++) {
+                addBullet(targetAngle + sweep + i * 0.075, 4.4, fLine);
+                addBullet(targetAngle - sweep + i * 0.075, 3.7, fParticle);
             }
         } else if (phase === 4) {
-            // 5. 十字回転カッター（8方向×4連弾）＋中央狙撃
-            for (let arm = 0; arm < 8; arm++) {
-                const a = frameCount * 0.075 + (Math.PI / 4) * arm;
-                for (let s = 0; s < 4; s++) addBullet(a, 2.7 + s * 0.48, fLine);
+            // 5. 10方向回転カッター（5連弾）＋5WAY超狙撃
+            for (let arm = 0; arm < 10; arm++) {
+                const a = frameCount * 0.08 + (Math.PI * 2 / 10) * arm;
+                for (let s = 0; s < 5; s++) addBullet(a, 3.1 + s * 0.48, fLine);
             }
-            addBullet(targetAngle, 4.8, fTarget);
+            for (let i = -2; i <= 2; i++) addBullet(leadAngle + i * 0.09, 5.2, fTarget);
         } else if (phase === 5) {
-            // 6. 収束クロスウェーブ＋7WAY扇弾
+            // 6. 収束クロスウェーブ＋9WAY扇弾
             for (let side = -1; side <= 1; side += 2) {
-                for (let i = 0; i < 7; i++) {
-                    addBullet(targetAngle + side * (0.14 + i * 0.1), 3.3 + i * 0.18, fParticle);
+                for (let i = 0; i < 9; i++) {
+                    addBullet(targetAngle + side * (0.12 + i * 0.085), 3.8 + i * 0.18, fParticle);
                 }
             }
-            for (let i = -3; i <= 3; i++) addBullet(targetAngle + i * 0.11, 4.1, fTarget);
+            for (let i = -4; i <= 4; i++) addBullet(targetAngle + i * 0.1, 4.7, fTarget);
         } else if (phase === 6) {
-            // 7. 逆回転ダブルリング（高密度24発）
-            for (let i = 0; i < 12; i++) {
-                const base = (Math.PI * 2 / 12) * i;
-                addBullet(base + frameCount * 0.06, 3.5, fRing);
-                addBullet(base - frameCount * 0.06, 2.8, fParticle);
+            // 7. 逆回転トリプルリング（36発）
+            for (let i = 0; i < 18; i++) {
+                const base = (Math.PI * 2 / 18) * i;
+                addBullet(base + frameCount * 0.06, 4.2, fRing);
+                addBullet(base - frameCount * 0.06, 3.3, fParticle);
             }
+            for (let i = -1; i <= 1; i++) addBullet(targetAngle + i * 0.08, 4.9, fTarget);
         } else if (phase === 7) {
-            // 8. 槍衾（スピア・バラージ：平行高速弾幕）
-            for (let i = -4; i <= 4; i++) {
-                for (let k = 0; k < 3; k++) {
-                    addBullet(targetAngle + i * 0.13, 3.1 + k * 0.45, fLine);
+            // 8. 槍衾（スピア・バラージ：11列×4段高速弾幕）
+            for (let i = -5; i <= 5; i++) {
+                for (let k = 0; k < 4; k++) {
+                    addBullet(targetAngle + i * 0.11, 3.5 + k * 0.46, fLine);
                 }
             }
         } else if (phase === 8) {
-            // 9. 10弁フラワーバースト＋狙撃3WAY
-            const petals = 10;
+            // 9. 12弁フラワーバースト＋偏差5WAY
+            const petals = 12;
             for (let p = 0; p < petals; p++) {
-                const centerA = -frameCount * 0.04 + (Math.PI * 2 / petals) * p;
-                addBullet(centerA - 0.05, 3.0, fRing);
-                addBullet(centerA, 3.5, fParticle);
-                addBullet(centerA + 0.05, 3.0, fRing);
+                const centerA = -frameCount * 0.045 + (Math.PI * 2 / petals) * p;
+                addBullet(centerA - 0.05, 3.5, fRing);
+                addBullet(centerA, 4.2, fParticle);
+                addBullet(centerA + 0.05, 3.5, fRing);
             }
-            for (let i = -1; i <= 1; i++) addBullet(targetAngle + i * 0.08, 4.5, fTarget);
+            for (let i = -2; i <= 2; i++) addBullet(leadAngle + i * 0.08, 5.1, fTarget);
         } else if (phase === 9) {
-            // 10. 全方位総攻撃＋7WAY超高速狙撃
-            for (let i = 0; i < 22; i++) addBullet((Math.PI * 2 / 22) * i + frameCount * 0.06, 3.4, i % 2 === 0 ? fRing : fParticle);
-            for (let i = -3; i <= 3; i++) addBullet(targetAngle + i * 0.08, 4.6, fTarget);
+            // 10. 全方位30発総攻撃＋9WAY超高速狙撃
+            for (let i = 0; i < 30; i++) addBullet((Math.PI * 2 / 30) * i + frameCount * 0.06, 4.0, i % 2 === 0 ? fRing : fParticle);
+            for (let i = -4; i <= 4; i++) addBullet(targetAngle + i * 0.075, 5.2, fTarget);
         } else if (phase === 10) {
-            // 発狂限定11：超高速V字レーザー×2＋全方位リング
+            // 発狂限定11：超高速V字レーザー×2＋全方位24発リング
             for (let side = -1; side <= 1; side += 2) {
-                for (let k = 0; k < 6; k++) addBullet(targetAngle + side * (0.05 + k * 0.045), 3.8 + k * 0.35, fTarget);
+                for (let k = 0; k < 8; k++) addBullet(targetAngle + side * (0.04 + k * 0.042), 4.3 + k * 0.35, fTarget);
             }
-            for (let i = 0; i < 16; i++) addBullet((Math.PI * 2 / 16) * i - frameCount * 0.06, 3.1, fRing);
+            for (let i = 0; i < 24; i++) addBullet((Math.PI * 2 / 24) * i - frameCount * 0.06, 3.6, fRing);
         } else if (phase === 11) {
-            // 発狂限定12：10方向旋回レーザー嵐
-            for (let arm = 0; arm < 10; arm++) {
-                const a = frameCount * 0.09 + (Math.PI * 2 / 10) * arm;
-                for (let s = 0; s < 4; s++) addBullet(a, 2.8 + s * 0.48, fLine);
+            // 発狂限定12：12方向旋回レーザー嵐＋中央狙撃
+            for (let arm = 0; arm < 12; arm++) {
+                const a = frameCount * 0.095 + (Math.PI * 2 / 12) * arm;
+                for (let s = 0; s < 5; s++) addBullet(a, 3.2 + s * 0.48, fLine);
             }
+            for (let i = -2; i <= 2; i++) addBullet(leadAngle + i * 0.07, 5.4, fTarget);
         } else {
-            // 発狂限定13：最終奥義・万華鏡バースト＋9WAY総狙撃
-            for (let i = 0; i < 24; i++) {
-                const a = frameCount * 0.18 + (Math.PI * 2 / 24) * i;
-                addBullet(a, 3.6, fParticle);
-                addBullet(-a, 3.0, fRing);
+            // 発狂限定13：最終奥義・万華鏡バースト＋11WAY総狙撃
+            for (let i = 0; i < 32; i++) {
+                const a = frameCount * 0.19 + (Math.PI * 2 / 32) * i;
+                addBullet(a, 4.3, fParticle);
+                addBullet(-a, 3.6, fRing);
             }
-            for (let i = -4; i <= 4; i++) addBullet(targetAngle + i * 0.07, 4.8, fTarget);
+            for (let i = -5; i <= 5; i++) addBullet(targetAngle + i * 0.065, 5.5, fTarget);
         }
         return;
     }
@@ -1805,168 +1810,180 @@ let diffCountMult = 1.0;
 
         // --- ステージ3 ボス専用弾幕（最終決戦・超密度・万華鏡弾幕：通常18種＋発狂4種＝22種） ---
         const bossPhaseCount = isEnraged ? 22 : 18;
-        const phaseInterval = isEnraged ? 20 : 26;
+        const phaseInterval = isEnraged ? 38 : 48;
         const effectivePhase = Math.floor(frameCount / phaseInterval) % bossPhaseCount;
+        const leadAngle = targetAngle + Math.atan2(player.vy * 16, Math.max(120, Math.hypot(px - ex, py - ey)));
 
         if (effectivePhase === 0) {
-            // 1. 7WAY超高速スナイプ×3連＋36発外周リング
+            // 1. 9WAY超高速スナイプ×3連＋44発外周リング
             for (let k = 0; k < 3; k++) {
-                for (let i = -3; i <= 3; i++) add(targetAngle + i * 0.09, bs * (1.05 + k * 0.1), fTarget);
+                for (let i = -4; i <= 4; i++) add(targetAngle + i * 0.085, bs * (1.08 + k * 0.1), fTarget);
             }
-            for (let i = 0; i < 36; i++) add((Math.PI * 2 / 36) * i + frameCount * 0.03, bs * 0.76, fRing);
+            for (let i = 0; i < 44; i++) add((Math.PI * 2 / 44) * i + frameCount * 0.035, bs * 0.82, fRing);
         } else if (effectivePhase === 1) {
-            // 2. 12方向回転レーザー陣＋逆回転リング
-            for (let arm = 0; arm < 12; arm++) {
-                const a = frameCount * 0.06 + (Math.PI * 2 / 12) * arm;
-                for (let s = 0; s < 5; s++) add(a, bs * (0.7 + s * 0.11), fLine);
+            // 2. 14方向回転レーザー陣＋逆回転32発リング＋偏差3WAY
+            for (let arm = 0; arm < 14; arm++) {
+                const a = frameCount * 0.065 + (Math.PI * 2 / 14) * arm;
+                for (let s = 0; s < 5; s++) add(a, bs * (0.74 + s * 0.11), fLine);
             }
-            for (let i = 0; i < 24; i++) add(-frameCount * 0.05 + (Math.PI * 2 / 24) * i, bs * 0.72, fParticle);
+            for (let i = 0; i < 32; i++) add(-frameCount * 0.05 + (Math.PI * 2 / 32) * i, bs * 0.78, fParticle);
+            for (let i = -1; i <= 1; i++) add(leadAngle + i * 0.09, bs * 1.32, fTarget);
         } else if (effectivePhase === 2) {
-            // 3. 万華鏡3重スパイラル（カレイド・ヴォルテックス）
-            for (let arm = 0; arm < 6; arm++) {
-                const base = (Math.PI * 2 / 6) * arm;
-                add(base + frameCount * 0.18, bs * 0.98, fParticle);
-                add(base - frameCount * 0.18, bs * 0.84, fRing);
-                add(base + frameCount * 0.09, bs * 0.70, fLine);
-            }
-            for (let i = -2; i <= 2; i++) add(targetAngle + i * 0.08, bs * 1.26, fTarget);
-        } else if (effectivePhase === 3) {
-            // 4. 12弁大輪フラワー＋9WAY狙撃
-            const petals = 12;
-            for (let p = 0; p < petals; p++) {
-                const centerA = frameCount * 0.035 + (Math.PI * 2 / petals) * p;
-                for (let w = -2; w <= 2; w++) add(centerA + w * 0.05, bs * (0.82 + Math.abs(w) * 0.06), fRing);
-            }
-            for (let i = -4; i <= 4; i++) add(targetAngle + i * 0.1, bs * 1.22, fTarget);
-        } else if (effectivePhase === 4) {
-            // 5. 超広角クロスバインド（左右16発ずつ挟み撃ち）＋中央レーザー
-            for (let side = -1; side <= 1; side += 2) {
-                for (let i = 0; i < 16; i++) add(targetAngle + side * (0.1 + i * 0.07), bs * (0.82 + i * 0.025), fLine);
-            }
-            for (let k = 0; k < 5; k++) add(targetAngle, bs * (1.0 + k * 0.09), fTarget);
-        } else if (effectivePhase === 5) {
-            // 6. 4重同心円ウェーブ（40発×4層グラデーション）
-            for (let ring = 0; ring < 4; ring++) {
-                const dir = ring % 2 === 0 ? 1 : -1;
-                for (let i = 0; i < 32; i++) {
-                    add((Math.PI * 2 / 32) * i + dir * frameCount * 0.03, bs * (0.65 + ring * 0.12), ring % 2 === 0 ? fRing : fParticle);
-                }
-            }
-        } else if (effectivePhase === 6) {
-            // 7. 高速ダブルスウィープ（交差する2本のレーザー扇）
-            const sweep = Math.sin(frameCount * 0.11) * 0.68;
-            for (let i = -7; i <= 7; i++) {
-                add(targetAngle + sweep + i * 0.08, bs * 1.12, fLine);
-                add(targetAngle - sweep + i * 0.08, bs * 0.92, fParticle);
-            }
-        } else if (effectivePhase === 7) {
-            // 8. 8重螺旋の嵐＋11WAY扇弾
+            // 3. 万華鏡3重スパイラル（8アーム×3層）＋5WAY狙撃
             for (let arm = 0; arm < 8; arm++) {
-                const a = frameCount * 0.19 + (Math.PI / 4) * arm;
-                add(a, bs * 0.95, fParticle);
-                add(-a, bs * 0.8, fRing);
+                const base = (Math.PI / 4) * arm;
+                add(base + frameCount * 0.19, bs * 1.05, fParticle);
+                add(base - frameCount * 0.19, bs * 0.90, fRing);
+                add(base + frameCount * 0.095, bs * 0.75, fLine);
             }
-            for (let i = -5; i <= 5; i++) add(targetAngle + i * 0.11, bs * 1.24, fTarget);
-        } else if (effectivePhase === 8) {
-            // 9. スターダスト・ノヴァ（大小3段階速度の全周爆発）
-            for (let i = 0; i < 36; i++) {
-                const tier = i % 3;
-                const spd = tier === 0 ? 1.05 : (tier === 1 ? 0.85 : 0.68);
-                const frm = tier === 0 ? fTarget : (tier === 1 ? fLine : fRing);
-                add((Math.PI * 2 / 36) * i + frameCount * 0.04, bs * spd, frm);
-            }
-        } else if (effectivePhase === 9) {
-            // 10. 10方向旋回ブレード＋5WAY超高速狙撃
-            for (let arm = 0; arm < 10; arm++) {
-                const a = -frameCount * 0.07 + (Math.PI * 2 / 10) * arm;
-                for (let s = 0; s < 6; s++) add(a, bs * (0.68 + s * 0.1), fLine);
-            }
-            for (let i = -2; i <= 2; i++) add(targetAngle + i * 0.07, bs * 1.32, fTarget);
-        } else if (effectivePhase === 10) {
-            // 11. 逆位相サイン波ダブルカーテン
-            const w1 = Math.sin(frameCount * 0.14) * 0.55;
-            const w2 = Math.cos(frameCount * 0.14) * 0.55;
-            for (let i = -6; i <= 6; i++) {
-                add(targetAngle + w1 + i * 0.09, bs * 1.08, fLine);
-                add(targetAngle + w2 + i * 0.09, bs * 0.86, fRing);
-            }
-        } else if (effectivePhase === 11) {
-            // 12. 16方向放射レーザー＋内側渦巻き
-            for (let arm = 0; arm < 16; arm++) {
-                const a = frameCount * 0.045 + (Math.PI * 2 / 16) * arm;
-                add(a, bs * 1.0, fLine);
-                add(a, bs * 0.78, fParticle);
-            }
-            for (let i = 0; i < 14; i++) add(-frameCount * 0.15 + (Math.PI * 2 / 14) * i, bs * 0.9, fTarget);
-        } else if (effectivePhase === 12) {
-            // 13. 大規模バタフライ・バースト＋7WAY連射
-            for (let side = -1; side <= 1; side += 2) {
-                for (let i = 1; i <= 10; i++) {
-                    add(targetAngle + side * (0.12 + i * 0.1), bs * (1.15 - i * 0.035), fTarget);
-                    add(targetAngle + Math.PI + side * (0.12 + i * 0.1), bs * 0.88, fParticle);
-                }
-            }
-        } else if (effectivePhase === 13) {
-            // 14. 44発超高密度リング×2＋中央貫通レーザー
-            for (let i = 0; i < 44; i++) {
-                const a = (Math.PI * 2 / 44) * i;
-                add(a + frameCount * 0.03, bs * 0.86, fRing);
-                add(a - frameCount * 0.03, bs * 0.70, fParticle);
-            }
-            for (let k = 0; k < 6; k++) add(targetAngle, bs * (0.98 + k * 0.08), fTarget);
-        } else if (effectivePhase === 14) {
-            // 15. 14弁フラワー・マンダラ
+            for (let i = -2; i <= 2; i++) add(targetAngle + i * 0.08, bs * 1.32, fTarget);
+        } else if (effectivePhase === 3) {
+            // 4. 14弁大輪フラワー＋11WAY狙撃
             const petals = 14;
             for (let p = 0; p < petals; p++) {
-                const centerA = -frameCount * 0.035 + (Math.PI * 2 / petals) * p;
-                for (let w = -2; w <= 2; w++) add(centerA + w * 0.045, bs * (0.8 + Math.abs(w) * 0.06), fRing);
+                const centerA = frameCount * 0.04 + (Math.PI * 2 / petals) * p;
+                for (let w = -2; w <= 2; w++) add(centerA + w * 0.048, bs * (0.86 + Math.abs(w) * 0.06), fRing);
             }
-        } else if (effectivePhase === 15) {
-            // 16. 交差格子（グリッド・レーザー）＋9WAY狙撃
+            for (let i = -5; i <= 5; i++) add(targetAngle + i * 0.095, bs * 1.28, fTarget);
+        } else if (effectivePhase === 4) {
+            // 5. 超広角クロスバインド（左右18発ずつ挟み撃ち）＋偏差5WAYレーザー
             for (let side = -1; side <= 1; side += 2) {
-                for (let i = 0; i < 14; i++) add(targetAngle + side * (0.15 + i * 0.075), bs * (0.85 + (i % 4) * 0.09), fLine);
+                for (let i = 0; i < 18; i++) add(targetAngle + side * (0.09 + i * 0.065), bs * (0.86 + i * 0.025), fLine);
             }
-            for (let i = -4; i <= 4; i++) add(targetAngle + i * 0.09, bs * 1.25, fTarget);
-        } else if (effectivePhase === 16) {
-            // 17. 超高速スパイラル嵐（10アーム×2方向）
+            for (let k = 0; k < 5; k++) {
+                for (let i = -1; i <= 1; i++) add(leadAngle + i * 0.05, bs * (1.04 + k * 0.09), fTarget);
+            }
+        } else if (effectivePhase === 5) {
+            // 6. 4重同心円ウェーブ（36発×4層グラデーション）＋中央狙撃
+            for (let ring = 0; ring < 4; ring++) {
+                const dir = ring % 2 === 0 ? 1 : -1;
+                for (let i = 0; i < 36; i++) {
+                    add((Math.PI * 2 / 36) * i + dir * frameCount * 0.035, bs * (0.70 + ring * 0.12), ring % 2 === 0 ? fRing : fParticle);
+                }
+            }
+            for (let i = -2; i <= 2; i++) add(targetAngle + i * 0.08, bs * 1.3, fTarget);
+        } else if (effectivePhase === 6) {
+            // 7. 高速トリプルスウィープ（交差する3層のレーザー扇）
+            const sweep = Math.sin(frameCount * 0.12) * 0.72;
+            for (let i = -8; i <= 8; i++) {
+                add(targetAngle + sweep + i * 0.075, bs * 1.18, fLine);
+                add(targetAngle - sweep + i * 0.075, bs * 0.96, fParticle);
+            }
+            for (let i = -2; i <= 2; i++) add(targetAngle + i * 0.1, bs * 1.28, fTarget);
+        } else if (effectivePhase === 7) {
+            // 8. 10重螺旋の嵐＋13WAY扇弾
             for (let arm = 0; arm < 10; arm++) {
                 const a = frameCount * 0.2 + (Math.PI * 2 / 10) * arm;
-                add(a, bs * 0.96, fParticle);
-                add(-a, bs * 0.82, fRing);
+                add(a, bs * 1.0, fParticle);
+                add(-a, bs * 0.85, fRing);
             }
-        } else if (effectivePhase === 17) {
-            // 18. 最終前哨・全周48発＋11WAY総狙撃
-            for (let i = 0; i < 48; i++) add((Math.PI * 2 / 48) * i + frameCount * 0.04, bs * 0.82, fRing);
-            for (let i = -5; i <= 5; i++) add(targetAngle + i * 0.085, bs * 1.28, fTarget);
-        } else if (effectivePhase === 18) {
-            // 発狂限定19：14方向回転レーザー陣＋7WAY超高速狙撃
-            for (let arm = 0; arm < 14; arm++) {
-                const a = frameCount * 0.08 + (Math.PI * 2 / 14) * arm;
-                for (let s = 0; s < 5; s++) add(a, bs * (0.72 + s * 0.11), fLine);
+            for (let i = -6; i <= 6; i++) add(targetAngle + i * 0.1, bs * 1.3, fTarget);
+        } else if (effectivePhase === 8) {
+            // 9. スターダスト・ノヴァ（45発×3段階速度の全周爆発）
+            for (let i = 0; i < 45; i++) {
+                const tier = i % 3;
+                const spd = tier === 0 ? 1.12 : (tier === 1 ? 0.90 : 0.72);
+                const frm = tier === 0 ? fTarget : (tier === 1 ? fLine : fRing);
+                add((Math.PI * 2 / 45) * i + frameCount * 0.04, bs * spd, frm);
             }
-            for (let i = -3; i <= 3; i++) add(targetAngle + i * 0.08, bs * 1.32, fTarget);
-        } else if (effectivePhase === 19) {
-            // 発狂限定20：4重同心円＋12アーム逆回転スパイラル
-            for (let r = 0; r < 3; r++) {
-                for (let i = 0; i < 30; i++) add((Math.PI * 2 / 30) * i + frameCount * 0.04, bs * (0.68 + r * 0.13), fRing);
-            }
+        } else if (effectivePhase === 9) {
+            // 10. 12方向旋回ブレード＋7WAY超高速偏差狙撃
             for (let arm = 0; arm < 12; arm++) {
-                add(-frameCount * 0.18 + (Math.PI * 2 / 12) * arm, bs * 0.98, fParticle);
+                const a = -frameCount * 0.075 + (Math.PI * 2 / 12) * arm;
+                for (let s = 0; s < 6; s++) add(a, bs * (0.72 + s * 0.1), fLine);
+            }
+            for (let i = -3; i <= 3; i++) add(leadAngle + i * 0.07, bs * 1.36, fTarget);
+        } else if (effectivePhase === 10) {
+            // 11. 逆位相サイン波ダブルカーテン＋全方位リング
+            const w1 = Math.sin(frameCount * 0.15) * 0.58;
+            const w2 = Math.cos(frameCount * 0.15) * 0.58;
+            for (let i = -7; i <= 7; i++) {
+                add(targetAngle + w1 + i * 0.085, bs * 1.14, fLine);
+                add(targetAngle + w2 + i * 0.085, bs * 0.92, fRing);
+            }
+            for (let i = 0; i < 20; i++) add((Math.PI * 2 / 20) * i, bs * 0.78, fParticle);
+        } else if (effectivePhase === 11) {
+            // 12. 18方向放射レーザー＋内側逆回転渦巻き
+            for (let arm = 0; arm < 18; arm++) {
+                const a = frameCount * 0.05 + (Math.PI * 2 / 18) * arm;
+                add(a, bs * 1.06, fLine);
+                add(a, bs * 0.82, fParticle);
+            }
+            for (let i = 0; i < 18; i++) add(-frameCount * 0.16 + (Math.PI * 2 / 18) * i, bs * 0.94, fTarget);
+        } else if (effectivePhase === 12) {
+            // 13. 大規模バタフライ・バースト＋9WAY連射
+            for (let side = -1; side <= 1; side += 2) {
+                for (let i = 1; i <= 12; i++) {
+                    add(targetAngle + side * (0.1 + i * 0.095), bs * (1.2 - i * 0.032), fTarget);
+                    add(targetAngle + Math.PI + side * (0.1 + i * 0.095), bs * 0.92, fParticle);
+                }
+            }
+            for (let i = -4; i <= 4; i++) add(leadAngle + i * 0.09, bs * 1.32, fTarget);
+        } else if (effectivePhase === 13) {
+            // 14. 52発超高密度リング×2＋中央貫通3WAYレーザー
+            for (let i = 0; i < 52; i++) {
+                const a = (Math.PI * 2 / 52) * i;
+                add(a + frameCount * 0.035, bs * 0.92, fRing);
+                add(a - frameCount * 0.035, bs * 0.74, fParticle);
+            }
+            for (let k = 0; k < 6; k++) {
+                for (let i = -1; i <= 1; i++) add(targetAngle + i * 0.05, bs * (1.02 + k * 0.08), fTarget);
+            }
+        } else if (effectivePhase === 14) {
+            // 15. 16弁フラワー・マンダラ＋7WAY狙撃
+            const petals = 16;
+            for (let p = 0; p < petals; p++) {
+                const centerA = -frameCount * 0.04 + (Math.PI * 2 / petals) * p;
+                for (let w = -2; w <= 2; w++) add(centerA + w * 0.045, bs * (0.85 + Math.abs(w) * 0.06), fRing);
+            }
+            for (let i = -3; i <= 3; i++) add(targetAngle + i * 0.09, bs * 1.3, fTarget);
+        } else if (effectivePhase === 15) {
+            // 16. 交差格子（グリッド・レーザー）＋11WAY狙撃
+            for (let side = -1; side <= 1; side += 2) {
+                for (let i = 0; i < 16; i++) add(targetAngle + side * (0.12 + i * 0.07), bs * (0.9 + (i % 4) * 0.09), fLine);
+            }
+            for (let i = -5; i <= 5; i++) add(targetAngle + i * 0.085, bs * 1.3, fTarget);
+        } else if (effectivePhase === 16) {
+            // 17. 超高速スパイラル嵐（12アーム×2方向）＋5WAY偏差弾
+            for (let arm = 0; arm < 12; arm++) {
+                const a = frameCount * 0.21 + (Math.PI * 2 / 12) * arm;
+                add(a, bs * 1.02, fParticle);
+                add(-a, bs * 0.86, fRing);
+            }
+            for (let i = -2; i <= 2; i++) add(leadAngle + i * 0.08, bs * 1.35, fTarget);
+        } else if (effectivePhase === 17) {
+            // 18. 最終前哨・全周56発＋13WAY総狙撃
+            for (let i = 0; i < 56; i++) add((Math.PI * 2 / 56) * i + frameCount * 0.045, bs * 0.88, fRing);
+            for (let i = -6; i <= 6; i++) add(targetAngle + i * 0.08, bs * 1.34, fTarget);
+        } else if (effectivePhase === 18) {
+            // 発狂限定19：16方向回転レーザー陣＋9WAY超高速狙撃
+            for (let arm = 0; arm < 16; arm++) {
+                const a = frameCount * 0.085 + (Math.PI * 2 / 16) * arm;
+                for (let s = 0; s < 5; s++) add(a, bs * (0.76 + s * 0.11), fLine);
+            }
+            for (let i = -4; i <= 4; i++) add(targetAngle + i * 0.075, bs * 1.38, fTarget);
+        } else if (effectivePhase === 19) {
+            // 発狂限定20：3重同心円＋14アーム逆回転スパイラル
+            for (let r = 0; r < 3; r++) {
+                for (let i = 0; i < 36; i++) add((Math.PI * 2 / 36) * i + frameCount * 0.045, bs * (0.72 + r * 0.13), fRing);
+            }
+            for (let arm = 0; arm < 14; arm++) {
+                add(-frameCount * 0.19 + (Math.PI * 2 / 14) * arm, bs * 1.04, fParticle);
             }
         } else if (effectivePhase === 20) {
-            // 発狂限定21：超広角クロスバインド極＋13WAY扇弾
+            // 発狂限定21：超広角クロスバインド極＋15WAY扇弾
             for (let side = -1; side <= 1; side += 2) {
-                for (let i = 0; i < 18; i++) add(targetAngle + side * (0.08 + i * 0.065), bs * (0.88 + i * 0.025), fLine);
+                for (let i = 0; i < 20; i++) add(targetAngle + side * (0.07 + i * 0.06), bs * (0.92 + i * 0.025), fLine);
             }
-            for (let i = -6; i <= 6; i++) add(targetAngle + i * 0.075, bs * 1.3, fTarget);
+            for (let i = -7; i <= 7; i++) add(targetAngle + i * 0.07, bs * 1.36, fTarget);
         } else {
-            // 発狂限定22：ラストボス最終奥義・万華鏡の終焉（全方向弾幕嵐＋13WAY総攻撃）
-            for (let i = 0; i < 36; i++) {
-                const a = frameCount * 0.19 + (Math.PI * 2 / 36) * i;
-                add(a, bs * 0.98, fParticle);
-                add(-a, bs * 0.82, fRing);
+            // 発狂限定22：ラストボス最終奥義・万華鏡の終焉（44発二重螺旋嵐＋15WAY総攻撃）
+            for (let i = 0; i < 44; i++) {
+                const a = frameCount * 0.2 + (Math.PI * 2 / 44) * i;
+                add(a, bs * 1.04, fParticle);
+                add(-a, bs * 0.86, fRing);
             }
-            for (let i = -6; i <= 6; i++) add(targetAngle + i * 0.075, bs * 1.34, fTarget);
+            for (let i = -7; i <= 7; i++) add(targetAngle + i * 0.07, bs * 1.4, fTarget);
         }
         return;
     }
@@ -2167,6 +2184,20 @@ function updateEnemyAnimation(e) {
             break;
 
         case 6:
+            if (stage === 3 && (e.role === 'boss' || e.role === 'midboss')) {
+                // ステージ3ボス専用：途切れなく高密度弾幕を展開（発狂時はさらに加速）
+                const isEnraged6 = e.hp <= e.maxHp * 0.5;
+                const fireInterval6 = isEnraged6 ? 12 : 16;
+                if (e.animTimer % 6 === 0) {
+                    e.frame = e.animState === 'ATTACK' ? ((e.frame === 8) ? 7 : 8) : ((e.frame % 5) + 1);
+                }
+                if (e.x <= e.targetX && e.animTimer % fireInterval6 === 0) {
+                    e.animState = 'ATTACK';
+                    e.frame = 8;
+                    spawnEnemyBullets(e);
+                }
+                break;
+            }
             if (e.animState === 'MOVE') {
                 if (e.animTimer % 8 === 0) {
                     e.frame = (e.frame % 5) + 1;
@@ -2225,6 +2256,19 @@ function updateEnemyAnimation(e) {
             break;
 
         case 9:
+            if (stage === 3 && (e.role === 'midboss' || e.role === 'boss')) {
+                // ステージ3中ボス専用：連続的に弾幕を放ち続け、ステージ2以上の圧力を出す
+                const isEnraged9 = e.hp <= e.maxHp * 0.5;
+                const fireInterval9 = isEnraged9 ? 11 : 15;
+                if (e.animTimer % 6 === 0) {
+                    e.frame = (e.frame % e.totalFrames) + 1;
+                }
+                if (e.x <= e.targetX && e.animTimer % fireInterval9 === 0) {
+                    e.frame = 5;
+                    spawnEnemyBullets(e);
+                }
+                break;
+            }
             if (stage === 1 && e.role === 'zako') {
                 if (e.animTimer % 8 === 0) {
                     e.frame = (e.frame % e.totalFrames) + 1;
