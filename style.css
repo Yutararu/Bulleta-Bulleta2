@@ -1,0 +1,39 @@
+body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #000;
+    touch-action: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+}
+
+canvas {
+    display: block;
+    background-color: #000;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    /* 文字の勝手なアンチエイリアス（平滑化）を無効化 */
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: unset;
+    font-smooth: never;
+    text-rendering: pixelated;
+    /* 16:9を維持したまま画面いっぱいに拡大する設定 */
+    width: 100vw;
+    height: calc(100vw * 9 / 16);
+    max-height: 100vh;
+    max-width: calc(100vh * 16 / 9);
+}
+
+@font-face {
+    font-family: 'GameFont';
+    src: url('font.ttf') format('truetype');
+}
+
+/* PWA/モバイル: 引っ張って更新・バウンスを無効化 */
+html, body {
+    overscroll-behavior: none;
+}
